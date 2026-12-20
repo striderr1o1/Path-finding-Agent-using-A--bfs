@@ -1,3 +1,4 @@
+from collections import deque
 
 class obstacle_avoiding_agent():
     def __init__(self) -> None:
@@ -25,7 +26,7 @@ class obstacle_avoiding_agent():
             x_point = points[i]["x_location"]
             y_point = points[i]["y_location"]
             self.grid[x_point][y_point] = "0"
-            
+
 
         for i in range(0, length):
             print(self.grid[i])
@@ -34,8 +35,51 @@ class obstacle_avoiding_agent():
 
         return
 
-    def bfs():
-        return
+    def bfs(self, start, goal):
+        rows = len(self.grid)
+        cols = len(self.grid[0])
+
+        # first check start and goal are inside the grid and not on an obstacle, otherwise bfs makes no sense
+        for (x, y) in (start, goal):
+            if not (0 <= x < rows and 0 <= y < cols):
+                print("Start/goal is outside the grid")
+                return None
+            if self.grid[x][y] == "0":
+                print("Start/goal is on an obstacle")
+                return None
+
+        # queue = cells waiting to be checked. i use a queue so closer cells get checked first, that's why bfs gives the shortest path
+        # visited so i dont add the same cell twice, parent so i remember where i came from
+        queue = deque([start])
+        visited = {start}
+        parent = {start: None}
+        expanded = 0
+
+        while queue:
+            current = queue.popleft()
+            expanded += 1
+
+            if current == goal:
+                # reached the goal. now go backwards using parent till start, then reverse it to get the path
+                path = []
+                while current is not None:
+                    path.append(current)
+                    current = parent[current]
+                path.reverse()
+                return path, expanded
+
+            # look at the 4 neighbours. only add if inside grid, not an obstacle and not visited before
+            x, y = current
+            for dx, dy in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                nx, ny = x + dx, y + dy
+                if (0 <= nx < rows and 0 <= ny < cols
+                        and self.grid[nx][ny] != "0"
+                        and (nx, ny) not in visited):
+                    visited.add((nx, ny))
+                    parent[(nx, ny)] = current
+                    queue.append((nx, ny))
+
+        return None
 
     def a_star(st_x, st_y):
         visited = []
@@ -51,3 +95,21 @@ class obstacle_avoiding_agent():
 agent = obstacle_avoiding_agent()
 agent.generate_2d_grid(10,10)
 
+# take start and goal from user, run bfs and show the path on the grid with *
+start = (int(input("BFS start x: ")) - 1, int(input("BFS start y: ")) - 1)
+goal = (int(input("BFS goal x: ")) - 1, int(input("BFS goal y: ")) - 1)
+
+result = agent.bfs(start, goal)
+if result is None:
+    print("BFS: no path found")
+else:
+    path, expanded = result
+    print("BFS path:", [(x + 1, y + 1) for x, y in path])
+    print("Path length (steps):", len(path) - 1)
+    print("Nodes expanded:", expanded)
+
+    shown = [row[:] for row in agent.grid]
+    for x, y in path:
+        shown[x][y] = "*"
+    for row in shown:
+        print(row)
