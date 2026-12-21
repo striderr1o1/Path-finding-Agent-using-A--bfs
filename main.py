@@ -1,11 +1,12 @@
 from collections import deque
-
+import time
 class obstacle_avoiding_agent():
     def __init__(self) -> None:
         self.grid = []
         self.length = 0
         self.width = 0
         self.destination= 0
+        
         return
 
     def generate_2d_grid(self, length, width):
@@ -39,7 +40,26 @@ class obstacle_avoiding_agent():
 
 
         return
+    def bfs_wrapper(self):
+        start = (int(input("BFS start x: ")) - 1, int(input("BFS start y: ")) - 1)
+        goal = (int(input("BFS goal x: ")) - 1, int(input("BFS goal y: ")) - 1)
+        
+        result = agent.bfs(start, goal)
+        if result is None:
+            print("BFS: no path found")
+        else:
+            path, expanded = result
+            print("BFS path:", [(x + 1, y + 1) for x, y in path])
+            print("Path length (steps):", len(path) - 1)
+            print("Nodes expanded:", expanded)
+        
+            shown = [row[:] for row in agent.grid]
+            for x, y in path:
+                shown[x][y] = "*"
+            for row in shown:
+                print(row)
 
+        return
     def bfs(self, start, goal):
         rows = len(self.grid)
         cols = len(self.grid[0])
@@ -97,25 +117,27 @@ class obstacle_avoiding_agent():
         reached_destination = False
         point = [st_x, st_y]
         while reached_destination != True:
+            time.sleep(1)
             if self.destination in visited:
+                print("Destination reached")
                 reached_destination = True
                 break
         # get neighbours
             neighbours = self._get_neighbours(point[0], point[1])
             fn_value_of_nb = self._get_fn_value_of_neighbours(neighbours, path_cost)
-            smallest_fn_value = min(fn_value_of_nb)
-            index_of_smallest_fn = fn_value_of_nb.index(smallest_fn_value)
-            selected_neighbour = neighbours[index_of_smallest_fn]
-            if selected_neighbour not in visited:
-                point = [selected_neighbour[0], selected_neighbour[1]]
-                visited.append(selected_neighbour)
-                path_cost=+1
-
-            print(visited)
-            print(path_cost)
+            if len(fn_value_of_nb) != 0:
+                smallest_fn_value = min(fn_value_of_nb)
+                print("smallest: ", smallest_fn_value)
+                index_of_smallest_fn = fn_value_of_nb.index(smallest_fn_value)
+                selected_neighbour = neighbours[index_of_smallest_fn]
+                print("selected neighbour: ", selected_neighbour)
+                if selected_neighbour not in visited:
+                    point = [selected_neighbour[0], selected_neighbour[1]]
+                    visited.append(selected_neighbour)
+                    path_cost=+1
+                    print("visited: ", visited) 
 
             #reached_destination = True
-        
         # get f(n) value of each neighbor
         # select neightbor with lowest fn value
         # track path cost 
@@ -125,18 +147,18 @@ class obstacle_avoiding_agent():
         neighbours = []
 
         # left and top 
-        if y_pt != 0 & self.grid[x_pt][y_pt-1] != '0':
+        if y_pt != 0 and self.grid[x_pt][y_pt-1] != 0:
             point = [x_pt, y_pt-1]
             neighbours.append(point)
-        if x_pt != 0 & self.grid[x_pt-1][y_pt] != '0':
+        if x_pt != 0 and self.grid[x_pt-1][y_pt] != 0:
             point = [x_pt-1, y_pt]
             neighbours.append(point)
 
         # right and bottom
-        if y_pt != self.width-1 & self.grid[x_pt][y_pt+1] != '0':
+        if y_pt != self.width-1 and self.grid[x_pt][y_pt+1] != 0:
             point = [x_pt, y_pt+1] 
             neighbours.append(point)
-        if x_pt != self.length-1 & self.grid[x_pt + 1][y_pt] != '0':
+        if x_pt != self.length-1 and self.grid[x_pt + 1][y_pt] != 0:
             point = [x_pt+1, y_pt]
             neighbours.append(point)
 
@@ -150,27 +172,11 @@ class obstacle_avoiding_agent():
             g_n = path_cost
             f_n = g_n + m_distance #m_distance is heuristic
             f_n_list.append(f_n)
-
+            print("fn list: ", f_n_list)
         return f_n_list
 
 agent = obstacle_avoiding_agent()
 agent.generate_2d_grid(10,10)
-
+dest = [9,9]
+agent.a_star(0,0,dest)
 # take start and goal from user, run bfs and show the path on the grid with *
-start = (int(input("BFS start x: ")) - 1, int(input("BFS start y: ")) - 1)
-goal = (int(input("BFS goal x: ")) - 1, int(input("BFS goal y: ")) - 1)
-
-result = agent.bfs(start, goal)
-if result is None:
-    print("BFS: no path found")
-else:
-    path, expanded = result
-    print("BFS path:", [(x + 1, y + 1) for x, y in path])
-    print("Path length (steps):", len(path) - 1)
-    print("Nodes expanded:", expanded)
-
-    shown = [row[:] for row in agent.grid]
-    for x, y in path:
-        shown[x][y] = "*"
-    for row in shown:
-        print(row)
