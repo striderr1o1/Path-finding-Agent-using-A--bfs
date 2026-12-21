@@ -1,4 +1,5 @@
 from collections import deque
+import heapq
 import time
 class obstacle_avoiding_agent():
     def __init__(self) -> None:
@@ -107,7 +108,8 @@ class obstacle_avoiding_agent():
         return None
 
     def a_star(self, st_x, st_y, destination): # index starting from 0 | destination is a python list containing x coordinate and y coordinate
-        visited = []
+        open_list = []
+        closed_list = []
         path_cost = 0
         self.destination = destination
         start_cell = self.grid[st_x][st_y]
@@ -115,32 +117,51 @@ class obstacle_avoiding_agent():
             print("Start cell invalid")
             return
         reached_destination = False
+        #setting up point for starting of open list
         point = [st_x, st_y]
+        f_n = self._manhattan_dist(point[0], self.destination[0], point[1], self.destination[1])
+        g = 0
+        heapq.heappush(open_list, (f_n, point, g))
+        # while loop
         while reached_destination != True:
-            time.sleep(1)
-            if self.destination in visited:
-                print("Destination reached")
-                reached_destination = True
-                break
+            print("open-list: ", open_list)
+            print("closed-list: ", closed_list)
+            #time.sleep(1)
+            
+        #find point with least fn value
+            fn_value, point, point_g= heapq.heappop(open_list)
         # get neighbours
             neighbours = self._get_neighbours(point[0], point[1])
-            fn_value_of_nb = self._get_fn_value_of_neighbours(neighbours, path_cost)
-            if len(fn_value_of_nb) != 0:
-                smallest_fn_value = min(fn_value_of_nb)
-                print("smallest: ", smallest_fn_value)
-                index_of_smallest_fn = fn_value_of_nb.index(smallest_fn_value)
-                selected_neighbour = neighbours[index_of_smallest_fn]
-                print("selected neighbour: ", selected_neighbour)
-                if selected_neighbour not in visited:
-                    point = [selected_neighbour[0], selected_neighbour[1]]
-                    visited.append(selected_neighbour)
-                    path_cost=+1
-                    print("visited: ", visited) 
+            print("Explored neighbours: ", neighbours)
+            for nb in neighbours:
+                if nb == self.destination:
+                    reached_destination = True
+                    print("destination reached at: ", nb)
+                    break
+                else:
+                    nb_g = point_g + 1
+                    fn_nb_value = nb_g + self._manhattan_dist(nb[0], self.destination[0],nb[1], self.destination[1])
+                    in_openlist = False
+                    in_closedlist = False
+                    for priority, seen, g in open_list:
+                        if seen == nb:
+                            if priority <= fn_nb_value:
+                                in_openlist = True
+                                break
+                    
+                    for priority, seen, g in closed_list:
+                        if seen == nb:
+                            if priority <= fn_nb_value:
+                                in_closedlist = True
+                                break
+                    if not in_openlist and not in_closedlist:
+                        print("Pushing: ", nb)
+                        heapq.heappush(open_list, (fn_nb_value, nb, nb_g))
 
-            #reached_destination = True
-        # get f(n) value of each neighbor
-        # select neightbor with lowest fn value
-        # track path cost 
+
+            
+            closed_list.append((fn_value, point, point_g))
+            print("pushing to closed list: ", point)
         return
 
     def _get_neighbours(self, x_pt, y_pt):
@@ -168,12 +189,16 @@ class obstacle_avoiding_agent():
         f_n_list = []
         #calculate manhattan distance
         for neighbour in neighbours_list:
-            m_distance = abs(neighbour[0] - self.destination[0]) + abs(neighbour[1] - self.destination[1])
+            m_distance = self._manhattan_dist(neighbour[0],  self.destination[0], neighbour[1],self.destination[1])
             g_n = path_cost
             f_n = g_n + m_distance #m_distance is heuristic
             f_n_list.append(f_n)
             print("fn list: ", f_n_list)
         return f_n_list
+    
+    def _manhattan_dist(self, x1, x2, y1, y2):
+        m_dist = abs(x1 - x2) + abs(y1 - y2)
+        return m_dist
 
 agent = obstacle_avoiding_agent()
 agent.generate_2d_grid(10,10)
