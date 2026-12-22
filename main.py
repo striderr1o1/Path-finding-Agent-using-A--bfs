@@ -121,15 +121,18 @@ class obstacle_avoiding_agent():
         point = [st_x, st_y]
         f_n = self._manhattan_dist(point[0], self.destination[0], point[1], self.destination[1])
         g = 0
-        heapq.heappush(open_list, (f_n, point, g))
+        parent = []
+        heapq.heappush(open_list, (f_n, point, g, parent))
+        
         # while loop
+        parent_of_dest = []
         while reached_destination != True:
             print("open-list: ", open_list)
             print("closed-list: ", closed_list)
             #time.sleep(1)
             
         #find point with least fn value
-            fn_value, point, point_g= heapq.heappop(open_list)
+            fn_value, point, point_g, parent_g= heapq.heappop(open_list)
         # get neighbours
             neighbours = self._get_neighbours(point[0], point[1])
             print("Explored neighbours: ", neighbours)
@@ -137,32 +140,47 @@ class obstacle_avoiding_agent():
                 if nb == self.destination:
                     reached_destination = True
                     print("destination reached at: ", nb)
+                    parent_of_dest = point
                     break
                 else:
                     nb_g = point_g + 1
+                    nb_parent = point
                     fn_nb_value = nb_g + self._manhattan_dist(nb[0], self.destination[0],nb[1], self.destination[1])
                     in_openlist = False
                     in_closedlist = False
-                    for priority, seen, g in open_list:
+                    for priority, seen, g, prnt in open_list:
                         if seen == nb:
                             if priority <= fn_nb_value:
                                 in_openlist = True
                                 break
                     
-                    for priority, seen, g in closed_list:
+                    for priority, seen, g, prnt in closed_list:
                         if seen == nb:
                             if priority <= fn_nb_value:
                                 in_closedlist = True
                                 break
                     if not in_openlist and not in_closedlist:
                         print("Pushing: ", nb)
-                        heapq.heappush(open_list, (fn_nb_value, nb, nb_g))
+                        heapq.heappush(open_list, (fn_nb_value, nb, nb_g, nb_parent))
 
 
             
-            closed_list.append((fn_value, point, point_g))
+            closed_list.append((fn_value, point, point_g, parent_g))
             print("pushing to closed list: ", point)
-        return
+        reached_base_parent = False
+        curr_parent = parent_of_dest
+        path = [self.destination, parent_of_dest]
+        while reached_base_parent != True:
+            for priority, seen, g, prnt in closed_list:
+                if curr_parent == seen:
+                    curr_parent = prnt
+                    path.append(curr_parent)
+                    if curr_parent == []:
+                        reached_base_parent = True
+                    break
+        print(path)
+
+        return path
 
     def _get_neighbours(self, x_pt, y_pt):
         neighbours = []
@@ -200,8 +218,18 @@ class obstacle_avoiding_agent():
         m_dist = abs(x1 - x2) + abs(y1 - y2)
         return m_dist
 
+    def print_path(self, path):
+        for node in path:
+            if node == []:
+                break
+            self.grid[node[0]][node[1]] = "#"
+        for i in range(0, self.length):
+            print(self.grid[i])
+       
+        
 agent = obstacle_avoiding_agent()
 agent.generate_2d_grid(10,10)
 dest = [9,9]
-agent.a_star(0,0,dest)
+path = agent.a_star(0,0,dest)
 # take start and goal from user, run bfs and show the path on the grid with *
+agent.print_path(path)
